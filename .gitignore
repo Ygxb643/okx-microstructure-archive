@@ -1,0 +1,7 @@
+*.db
+*.db-journal
+packs/
+dist/
+__pycache__/
+*.pyc
+.env
