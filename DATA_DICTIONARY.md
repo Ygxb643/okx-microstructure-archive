@@ -1,34 +1,34 @@
-# Data Dictionary
+# 字段字典 / Data Dictionary
 
-All timestamps are UTC. One row per instrument per hour.
+所有时间为 UTC，每个标的一小时一行。
 
-| Column | Type | Unit / Formula | Description |
-|---|---|---|---|
-| `hour_utc` | datetime64[ns, UTC] | UTC | Hourly snapshot timestamp |
-| `inst_id` | string | — | OKX perpetual swap ID |
-| `asset_group` | string | — | `Crypto_Major` / `Crypto_Alt` / `CrossAsset_Equity_Metal` |
-| `us_market_session` | string | ET | `US_REGULAR` (Mon–Fri 09:30–16:00 ET) or `US_CLOSED` |
-| `quality_flag` | string | — | `OK` / `PARTIAL_NULL` / `MISSING_SNAPSHOT` |
-| `spread_bps` | float | bps | `(ask - bid) / mid * 10000` |
-| `spread_pct_rank` | float | 0–1 | Within-month percentile rank of spread per instrument |
-| `basis_bps` | float | bps | Last price vs index price |
-| `mark_basis_bps` | float | bps | Mark price vs index price |
-| `funding_8h_bps` | float | bps | 8-hour funding rate in bps |
-| `funding_ann_pct` | float | % | `funding_rate * 3 * 365 * 100` |
-| `oi_usd` | float | USD | Open interest notional |
-| `oi_chg_1h_pct` | float | % | 1-hour change in `oi_usd` (missing hours stay NaN) |
-| `oi_chg_24h_pct` | float | % | 24-hour change in `oi_usd` |
-| `vol_usd_24h` | float | USD | 24-hour trading volume |
-| `oi_to_vol24h_ratio` | float | ratio | `oi_usd / vol_usd_24h` |
-| `ls_account_ratio` | float | ratio | All-account long/short ratio (retail-skewed) |
-| `top_ls_pos_ratio` | float | ratio | Top-trader position long/short ratio |
-| `lsr_div_ratio` | float | ratio | `ls_account_ratio / top_ls_pos_ratio` |
-| `lsr_div_log` | float | log | `ln(lsr_div_ratio)` |
-| `lsr_div_zscore` | float | z-score | Within-month z-score of `lsr_div_log` per instrument |
+| 字段 / Column | 类型 | 单位 / 公式 | 中文说明 | Description |
+|---|---|---|---|---|
+| `hour_utc` | datetime64[ns, UTC] | UTC | 整点快照时间 | Hourly snapshot timestamp |
+| `inst_id` | string | — | 合约 ID，如 `BTC-USDT-SWAP` | OKX perpetual swap ID |
+| `asset_group` | string | — | 资产分组：`Crypto_Major` / `Crypto_Alt` / `CrossAsset_Equity_Metal` | Asset group |
+| `us_market_session` | string | ET | 美股时段：`US_REGULAR`（周一至周五 09:30–16:00 ET）或 `US_CLOSED` | US equity session |
+| `quality_flag` | string | — | 数据质量：`OK` / `PARTIAL_NULL` / `MISSING_SNAPSHOT` | Quality flag |
+| `spread_bps` | float | bps | 买卖价差，`(ask-bid)/mid*10000` | Bid-ask spread |
+| `spread_pct_rank` | float | 0–1 | 该标的当月点差百分位 | Within-month spread percentile |
+| `basis_bps` | float | bps | 最新价与指数价的基差 | Last vs index basis |
+| `mark_basis_bps` | float | bps | 标记价与指数价的基差 | Mark vs index basis |
+| `funding_8h_bps` | float | bps | 8 小时资金费（基点） | 8h funding rate in bps |
+| `funding_ann_pct` | float | % | 年化资金费 `funding_rate*3*365*100` | Annualized funding |
+| `oi_usd` | float | USD | 持仓名义价值 | Open interest notional |
+| `oi_chg_1h_pct` | float | % | 1 小时持仓变化（缺口保持 NaN） | 1h OI change |
+| `oi_chg_24h_pct` | float | % | 24 小时持仓变化 | 24h OI change |
+| `vol_usd_24h` | float | USD | 24 小时成交额 | 24h volume |
+| `oi_to_vol24h_ratio` | float | 倍数 | 持仓/成交额，衡量沉淀程度 | OI to volume ratio |
+| `ls_account_ratio` | float | 倍数 | 全体账户多空比（偏散户） | All-account long/short |
+| `top_ls_pos_ratio` | float | 倍数 | 大户持仓多空比 | Top-trader long/short |
+| `lsr_div_ratio` | float | 倍数 | 散户/大户多空比背离 | Retail vs top divergence |
+| `lsr_div_log` | float | 对数 | `ln(lsr_div_ratio)` | Log divergence |
+| `lsr_div_zscore` | float | 标准差 | 该标的当月 Z 分数 | Within-month z-score |
 
-## Notes
+## 注意事项 / Notes
 
-- `MISSING_SNAPSHOT` rows exist so gaps are explicit. Do not drop them before
-  computing rolling statistics unless you intend to bridge gaps.
-- `funding_ann_pct` assumes 3 funding settlements per day.
-- `us_market_session` ignores US market holidays.
+- `MISSING_SNAPSHOT` 行是刻意保留的：先看 `quality_flag` 再决定是否 `dropna()`，否则会静默缩短样本。
+  `MISSING_SNAPSHOT` rows are intentional; check `quality_flag` before dropping anything.
+- `funding_ann_pct` 假设每天 3 次资金费结算。
+- `us_market_session` 未处理美股节假日。
