@@ -12,8 +12,12 @@
 
 3. **Usage restriction.**
    Free sample files and open-source scripts may be used for personal and
-   academic research with attribution (`Ygxb643`). Commercial
-   redistribution or resale of compiled datasets is prohibited.
+   academic research with attribution (`Ygxb643`). Redistribution or resale of
+   the compiled datasets, in whole or in part, is prohibited.
+
+   A paid monthly archive (see README section 6) is licensed for the buyer's
+   own research use under separate terms; the same no-redistribution rule
+   applies to it.
 
 4. **No warranty.**
    Data is provided "as is", without warranty of any kind. Timestamps are UTC;
