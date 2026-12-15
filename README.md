@@ -1,89 +1,90 @@
-<a id="zh"></a>
+# OKX Cross-Market Perpetual Microstructure Dataset (7-Day Sample)
 
-# 跨资产永续合约微观结构归档
+> Hourly point-in-time microstructure dataset covering OKX crypto, US equity (`NVDA`/`TSLA`), and commodity (`XAU`) perpetual swaps — including order-book imbalance, basis, funding, open interest, and OKX retail-vs-whale positioning ratios.
 
-[中文](#zh) · [English](#en)
-
-> 独立量化数据工程与微观结构研究 · 维护者 `Ygxb643`
-
-35 个 OKX 永续合约的小时级**衍生**微观结构指标，UTC 对齐。覆盖加密主流币、山寨币，以及美股/贵金属永续（`NVDA-USDT-SWAP`、`TSLA-USDT-SWAP`、`XAU-USDT-SWAP`、`XAG-USDT-SWAP`）。
-
-**只发布衍生统计量。** 原始报价、挂单量、持仓张数在导出前已剥离。没有实时行情、没有交易信号、不构成投资建议。
-
-## 仓库内容
-
-| 路径 | 内容 |
-|---|---|
-| `sample/sample.parquet` | 免费样本。当前为 17 小时预览（2026-12-07 15:00 → 2026-12-08 07:00 UTC），2026-12-15 替换为完整 7 天 |
-| `DATA_DICTIONARY.md` | 字段含义、单位、计算公式 |
-| `examples/quickstart.py` | 加载样本、校验时间网格、打印摘要 |
-| `DISCLAIMER.md` | 使用许可与免责声明 |
-
-## 快速开始
-
-```bash
-pip install pandas pyarrow
-python examples/quickstart.py
-```
-
-预期输出 `595 rows x 21 cols`、`Instruments: 35`。
-
-## 设计原则
-
-1. **不转售原始报价。** `last_px`、`bid_px`、`ask_px`、`mark_px`、`index_px`、`bid_sz`、`ask_sz`、`oi_contracts`、`oi_ccy` 不出采集端；只发布不可逆的衍生指标。
-2. **缺口显式化。** 每个数据集都建在完整的 `(hour_utc × inst_id)` 网格上，用 `quality_flag` 标记 `OK / PARTIAL_NULL / MISSING_SNAPSHOT`，`dropna()` 不会静默截断样本。
-3. **只做静态研究。** 没有实时推送、没有信号、不构成建议。
-
-## 月度研究包
-
-- `2026-12`：采集起于 2026-12-07，仅有预览，不是完整月；
-- `2027-01`：首份完整月度包，计划 **2027-02-02** 发布，附数据质量报告与一页微观结构简报。
-
-## 许可
-
-个人与学术研究使用，需署名。禁止商业转售或再分发编译后的数据集。详见 `DISCLAIMER.md`。
+面向量化研究者的**跨市场永续合约微观结构小时级宽表**。本仓库提供完整 7 天免费样本（`2026-12-08 00:00 UTC` 至 `2026-12-14 23:00 UTC`，共 **168 个整点 × 35 个标的 = 5,880 行 × 33 列**），开箱即用于跨资产流动性、资金费率挤压与盘口情绪背离研究。
 
 ---
 
-<a id="en"></a>
+## 1. 免费样本 vs 月度付费包
 
-# Cross-Asset Perpetual Microstructure Archive
+| 版本 | 时间跨度 | 包含内容 |
+|---|---|---|
+| **免费样本（本仓库）** | 7 天（168 小时） | 单份 33 列 Parquet 样本文件与本说明文档 |
+| **月度完整包** | 整月（约 720–744 小时） | 全月 33 列 Parquet + 事件表（`EVENTS`）+ 市场简报（`BRIEFING`）+ 完整质量报告（`QUALITY_REPORT`），一次性买断无订阅 |
 
-> Independent quantitative data engineering & microstructure research · Maintainer `Ygxb643`
+---
 
-Hourly, UTC-aligned **derived** microstructure metrics for 35 OKX perpetual swaps: crypto majors, altcoins, and cross-asset equity/metal perps (`NVDA-USDT-SWAP`, `TSLA-USDT-SWAP`, `XAU-USDT-SWAP`, `XAG-USDT-SWAP`).
+## 2. 同类数据源对比
 
-**Derived statistics only.** Raw quotes, sizes and contract counts are stripped before export. No real-time feed, no trading signals, not investment advice.
+在构建本数据集前，我们对公开与商业数据源做了实测对比，供研究者按需选择：
 
-## What's here
+| 数据源 | 覆盖与特征 | 实测情况与局限 | 本数据集的差异化定位 |
+|---|---|---|---|
+| **Aperiodic** (`aperiodic.io`) | 220+ 微观指标，覆盖 Binance / OKX / Hyperliquid 及 RWA 永续 | 免费层开放 `2026 Q3` 部分标的；商业订阅 `$199/月` 起 | 专注 **OKX 散户/大户双向持仓情绪指标**，提供中文事件解剖与月度一次性买断包 |
+| **HuggingFace `linxy/USDT-M_Perpetual_Futures`** | 币安全市场 OHLCV + OI + 多空比 + 资金费 | 实测 `BTCUSDT` 1h 文件更新停在 `2026-09-17`，且不含美股/黄金永续 | 持续整点更新，在同一时间轴对齐加密、美股与黄金永续 |
+| **本数据集 (`okx-microstructure-archive`)** | **35 个 OKX 永续合约**（加密主流 + 高波山寨 + 美股/大宗映射永续） | 增量序列始于 `2026-12-07 16:00 UTC`，不含原始 L2/L3 逐笔订单流 | 33 列 Point-in-Time 单表宽表，预计算多周期前向收益与情绪/拥挤衍生指标 |
 
-| Path | Content |
-|---|---|
-| `sample/sample.parquet` | Free sample. Currently the 17-hour preview (2026-12-07 15:00 → 2026-12-08 07:00 UTC); replaced by the full 7-day sample on 2026-12-15 |
-| `DATA_DICTIONARY.md` | Field names, units, formulas |
-| `examples/quickstart.py` | Load the sample, check grid integrity, print summaries |
-| `DISCLAIMER.md` | Terms of use |
+> *注：竞品信息以对方官网为准，本表仅记录 `2026-12-14` 的实测情况。*
 
-## Quickstart
+---
 
-```bash
-pip install pandas pyarrow
-python examples/quickstart.py
+## 3. 样本概览与字段说明（33 列）
+
+- **样本文件**：`sample/okx_microstructure_2026_12_08_2026_12_15_sample7d.parquet`
+- **时间窗口**：`2026-12-08 00:00:00 UTC` — `2026-12-14 23:00:00 UTC`（导出区间左闭右开：`--start 2026-12-08 --end 2026-12-15`）
+- **数据规模**：`5,880` 行 × `33` 列（35 标的 × 168 小时；以实际质量报告为准）（`crypto_major`: 2 / `crypto_alt`: 29 / `us_equity`: 2 / `commodity`: 2）
+
+> 本表不含原始买卖报价与原始挂单量，盘口压力以 `quote_imbalance`（挂单失衡）和 `microprice_dev_bps`（微价偏离）表示。
+
+| 类别 | 数量 | 精确字段名 | 说明 |
+|---|---:|---|---|
+| **标识** | 5 | `hour_utc`, `inst_id`, `asset_group`, `us_session`, `quality_flag` | 整点 UTC 时间、合约代码、资产大类、美股交易时段标签、数据质量状态 |
+| **价格** | 2 | `last_px`, `ret_1h_bps` | 整点最新成交价、过去 1 小时收益率（bps） |
+| **前向标签** | 4 | `fwd_ret_1h`, `fwd_ret_4h`, `fwd_ret_24h`, `fwd_ret_72h` | **基于 `last_px`（最新成交价）计算**的未来 1/4/24/72 小时前向收益率，非标记价 |
+| **盘口** | 4 | `spread_bps`, `spread_rank`, `quote_imbalance`, `microprice_dev_bps` | 一档点差（bps）、点差排序分位、买卖一档挂单失衡、微价偏离（bps） |
+| **基差** | 3 | `basis_bps`, `mark_basis_bps`, `index_stale` | 永续相对现货指数基差、标记价基差、现货指数停滞标记 |
+| **资金费** | 4 | `funding_8h_bps`, `funding_ann_pct`, `hours_to_funding`, `is_funding_hour` | 8 小时口径资金费率（bps）、年化费率（%）、距下次结算小时数、是否结算整点 |
+| **持仓** | 5 | `oi_usd`, `oi_chg_1h_pct`, `oi_chg_24h_pct`, `oi_chg_rank`, `oi_to_vol` | 美元名义持仓、1h/24h 持仓变化率、持仓变动排序、持仓成交比 |
+| **情绪** | 4 | `ls_account_ratio`, `top_ls_pos_ratio`, `lsr_div_ratio`, `lsr_div_zscore` | OKX 散户账户多空比、大户持仓多空比、散户/大户背离比及其 Z-Score |
+| **衍生** | 2 | `crowding_score`, `flush_flag` | 综合拥挤度评分、潜在出清/挤压异动标记 |
+
+---
+
+## 4. 数据质量与已知边界
+
+1. **时间连续性与质量标记（`quality_flag`）**
+   - 本样本 `168/168` 小时完整；若采集器或网络异常导致缺口，均会在完整包的 `QUALITY_REPORT` 中显式标出。
+   - 每行通过 `quality_flag` 标记 `OK` / `PARTIAL_NULL` / `MISSING_SNAPSHOT` 三种状态。本样本分布：`OK` = 100.0%，`PARTIAL_NULL` = 0.0%，`MISSING_SNAPSHOT` = 0.0%。
+2. **前向收益标签（`fwd_ret_*`）的尾部 `null` 说明**
+   - 所有前向收益基于 `last_px` 在扩展时间窗口上计算后再按 7 天区间切片。因导出时刻之后的未来行情尚未发生，尾部窗口标签自然为 `null`（非采集缺失）：
+     - `fwd_ret_1h` 空值占比：`0.0%`
+     - `fwd_ret_4h` 空值占比：`1.2%`
+     - `fwd_ret_24h` 空值占比：`13.1%`
+     - `fwd_ret_72h` 空值占比：`41.7%`
+3. **跨市场品种的实测特征（非采集异常）**
+   - **`XAU-USDT-SWAP` 资金费率恒为 `0`**：工作日与周末全时段均为 `0.0%`。
+   - **`NVDA-USDT-SWAP` 周末休市资金费率为 `0`**：美股常规交易时段正常计提费率，进入周末休市窗口后交易所将费率设为 `0.0%`。
+   - **`TSLA-USDT-SWAP` 一档盘口较薄**：据底层原始盘口快照统计，买一与卖一合计挂单量全周均值约为 **`3.6` 张**，大资金回测需考虑冲击成本。
+   - **周末活动量特征**：周六至周日（48h）期间，`NVDA`、`TSLA`、`XAU` 的小时持仓变动幅度均值较工作日下降 **86%–88%**。
+
+---
+
+## 5. 快速加载
+
+```python
+import pandas as pd
+
+df = pd.read_parquet("sample/okx_microstructure_2026_12_08_2026_12_15_sample7d.parquet")
+print(df.shape)
+print(df["quality_flag"].value_counts())
+print(df.groupby("asset_group")["inst_id"].nunique())
 ```
 
-Expected: `595 rows x 21 cols`, `Instruments: 35`.
+---
 
-## Design principles
+## 6. License & Disclaimer
 
-1. **No raw quote redistribution.** `last_px`, `bid_px`, `ask_px`, `mark_px`, `index_px`, `bid_sz`, `ask_sz`, `oi_contracts`, `oi_ccy` never leave the collector. Only non-reversible derived metrics are published.
-2. **Explicit gaps.** Every dataset is built on a complete `(hour_utc × inst_id)` grid with `quality_flag` in `{OK, PARTIAL_NULL, MISSING_SNAPSHOT}`, so `dropna()` never silently truncates a sample.
-3. **Static research only.** No live feed, no signals, no advice.
-
-## Monthly research packs
-
-- `2026-12`: collection started 2026-12-07; preview only, not a full month.
-- `2027-01`: first full monthly pack, scheduled **2027-02-02**, with a data quality report and a one-page microstructure briefing.
-
-## License
-
-Personal and academic research use with attribution. Commercial redistribution or resale of compiled datasets is prohibited. See `DISCLAIMER.md`.
+* 本数据仅供学术与量化策略研究使用，不构成任何投资或交易建议。
+* 禁止直接转售或重新分发原始数据文件；基于本数据生成的衍生研究作品或图表需注明来源。
+* 完整免责与使用条款详见 [DISCLAIMER.md](DISCLAIMER.md)。
